@@ -17,11 +17,11 @@ This audit was extracted from the cited papers and the public Alsobay et al. OSF
 
 - Total blocks: 8 in the human profile; one block for each `communication × visibility × contribution rule` combination.
 - Trials per block: 2 rounds (16 main rounds total). QA and simulation use one round per block while retaining all eight combinations.
-- Randomization/counterbalancing: the eight condition profiles are deterministically rotated from a subject-ID-derived seed. Peer contribution vectors are preplanned and rotated by block and round so all decisions are reproducible.
+- Randomization/counterbalancing: the eight condition profiles are deterministically shuffled from a subject-ID-derived seed. Peer contribution vectors are preplanned and rotated by block and round so all decisions are reproducible.
 - Condition weight policy: `task.condition_weights` is `null`; conditions are not sampled by weight because each factorial cell must appear exactly once as a block.
-- Condition generation method: custom `make_session_plan(...)` in `src/utils.py`.
+- Condition generation method: custom `ordered_conditions(...) and make_block_plans(...)` in `src/utils.py`.
   - Simple labels cannot represent the required cross-trial block membership, within-block round number, and preplanned peer contribution vector.
-  - Each dict passed to `run_trial()` contains `condition_id`, `communication`, `peer_summary_visible`, `contribution_rule`, `round_in_block`, `peer_names`, and `peer_contributions`.
+  - Each TrialPlan passed to `run_trial()` contains `condition_id`, `communication`, `peer_summary_visible`, `contribution_rule`, `round_in_block`, `peer_names`, and `peer_contributions`.
 - Runtime-generated trial values: no experimental factor is randomly chosen inside `run_trial.py`. Participant-dependent payoffs and punishment effects are calculated after responses using pure functions in `src/utils.py`.
 
 ### Trial State Machine
@@ -84,7 +84,7 @@ Each internal condition combines three participant-visible factors. Static wordi
 | `silent_hidden_variable` | unavailable | hidden | 0/5/10/15/20 | No-chat notice, five contribution options, own-only summary |
 | `silent_hidden_binary` | unavailable | hidden | 0 or 20 | No-chat notice, two contribution options, own-only summary |
 
-- Outcome rule for every condition: `round payoff = 20 − own contribution + round(total contribution × 1.6 / 4) − punishment units × 1`.
+- Outcome rule for every condition: `round payoff = 20 − own contribution + round(round(total contribution × 1.6) / 4) − punishment units × 1`.
 - Group welfare subtracts the punisher's cost and the target's deduction from the four players' pre-punishment total.
 - Localization: all participant copy and option text is Chinese in YAML with `SimHei`; logic code contains only internal identifiers and numeric formatting.
 
@@ -122,7 +122,7 @@ Each internal condition combines three participant-visible factors. Static wordi
 | punishment target | 50 | peer sanction screen |
 | target selected/none/timeout | 51 / 52 / 53 | sanction targeting event |
 | punishment amount | 54 | sanction intensity screen |
-| amount response/timeout | 55 / 56 | sanction units event |
+| amount response (including cancel)/timeout | 55 / 56 | sanction units event |
 | visible/hidden summary | 60 / 61 | outcome visibility manipulation |
 | summary continue/timeout | 62 / 63 | summary completion |
 | ITI | 70 | inter-round fixation |

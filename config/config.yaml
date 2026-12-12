@@ -98,7 +98,7 @@ stimuli:
       每轮开始时，每人获得 20 枚金币。你可以把一部分金币投入公共池，其余金币留给自己。
       公共池中的金币会乘以 1.6，再平均分给四名成员。因此，个人保留金币有利于自己，而共同投入可提高小组总收益。
 
-      另外三名成员由程序按照预先固定、可复现的决策计划呈现。你的选择会真实决定本轮记录的投入、惩罚成本和收益。
+      三名模拟成员按固定计划投入 0 至 20 枚，不受你的选项限制。你的起始余额为 20 枚，之后累加每轮收益。
 
       按空格键继续。
     color: "#0F172A"
@@ -130,7 +130,7 @@ stimuli:
       不同组合会改变三项规则：
       1. 小组是否可以交流；
       2. 回合结束后是否可查看其他成员的详细总结；
-      3. 投入可以分级选择，还是只能在 0 与 20 枚之间二选一。
+      3. 你的投入可以分级选择，还是只能在 0 与 20 枚之间二选一。
 
       每个组合开始前都会清楚说明当前规则。按空格键开始。
     color: "#0F172A"
@@ -189,7 +189,7 @@ stimuli:
     alignText: left
     wrapWidth: 700
     pos: [-40, 75]
-  pool_calculation: {type: text, font: SimHei, text: "总投入 {total} × {multiplier} = {multiplied}\n{multiplied} ÷ {group_size} 人 = 每人从公共池获得 {share} 枚", color: "#047857", height: 28, wrapWidth: 1000, pos: [0, -220]}
+  pool_calculation: {type: text, font: SimHei, text: "总投入 {total} × {multiplier}，取整得 {multiplied}\n{multiplied} ÷ {group_size} 人，取整后每人获得 {share} 枚", color: "#047857", height: 28, wrapWidth: 1000, pos: [0, -220]}
   punishment_heading: {type: text, font: SimHei, text: 是否付费惩罚其他成员？, color: "#0F172A", height: 36, bold: true, pos: [0, 335]}
   punishment_roster:
     type: text

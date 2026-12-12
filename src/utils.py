@@ -129,6 +129,10 @@ def compute_round_outcome(
     peers = tuple(int(value) for value in peer_contributions)
     if len(peers) != 3:
         raise ValueError("Expected three peer contributions")
+    if punishment_target_index is not None and (
+        type(punishment_target_index) is not int or punishment_target_index not in range(3)
+    ):
+        raise ValueError("Unknown punishment target")
     own = min(int(endowment), max(0, int(own_contribution)))
     total = own + sum(peers)
     multiplied = int(round(total * float(multiplier)))
@@ -177,3 +181,39 @@ def summarize_rounds(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "mean_group_welfare": welfare / n if n else 0.0,
         "final_balance": final_balance,
     }
+
+
+def validate_protocol(raw, mode):
+    """Reject abbreviated designs and mismatched choice menus before collecting data."""
+    task = raw["task"]
+    if {k for k in ("qa", "sim") if k in raw} != (set() if mode == "human" else {mode}):
+        raise ValueError("Wrong run profile")
+    rounds = 2 if mode == "human" else 1
+    fixed = dict(group_size=4, endowment=20, starting_balance=20, pool_multiplier=1.6,
+                 punishment_enabled=True, punishment_impact=3, punishment_cost=1,
+                 default_contribution=0, total_blocks=8, total_trials=8 * rounds,
+                 trial_per_block=rounds, trials_per_block=rounds, rounds_per_condition=rounds,
+                 overall_seed=122122, condition_weights=None, continue_key="space",
+                 no_punishment_key="space", chat_keys=list("fjk"), punishment_target_keys=list("fjk"),
+                 variable_contribution_keys=list("12345"), binary_contribution_keys=list("fj"),
+                 punishment_amount_keys=list("123"), binary_contribution_values={"f":0, "j":20},
+                 variable_contribution_values=dict(zip("12345", range(0, 21, 5))),
+                 punishment_amount_values={"1":1,"2":2,"3":3,"space":0})
+    if any(task.get(k) != value for k, value in fixed.items()) or len(set(task["peer_names"])) != 3:
+        raise ValueError("Unexpected game or menu parameters")
+    labels = [f"{c}_{v}_{r}" for c in ("chat", "silent") for v in ("visible", "hidden")
+              for r in ("variable", "binary")]
+    if task["conditions"] != labels:
+        raise ValueError("Unexpected factorial design or order")
+    for label in labels:
+        chat, visibility, rule = label.split("_")
+        profile = task["factor_profiles"][label]
+        if (profile["communication"] is not (chat == "chat")
+                or profile["peer_summary_visible"] is not (visibility == "visible")
+                or profile["contribution_rule"] != rule):
+            raise ValueError(f"Inconsistent profile {label}")
+    times = dict(no_communication_s=2, pool_outcome_s=3, iti_s=.5)
+    for stage in ("communication", "contribution", "punishment_target", "punishment_amount", "summary"):
+        times[stage + "_response_s"] = 45
+    if any(raw["timing"].get(k) != v for k, v in times.items()):
+        raise ValueError("Unexpected stage duration")

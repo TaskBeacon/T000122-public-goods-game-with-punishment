@@ -98,3 +98,43 @@ def test_summary_metrics():
         "mean_group_welfare": 110.0,
         "final_balance": 70.0,
     }
+from pathlib import Path
+import pytest
+import yaml
+
+
+def test_research_profile_and_mode_isolation():
+    from src.utils import validate_protocol
+    for path in (Path(__file__).resolve().parents[1] / 'config').glob('config*.yaml'):
+        raw = yaml.safe_load(path.read_text('utf8'))
+        mode = 'qa' if 'qa' in raw else 'sim' if 'sim' in raw else 'human'
+        validate_protocol(raw, mode)
+        with pytest.raises(ValueError):
+            validate_protocol(raw, 'human' if mode != 'human' else 'sim')
+        raw['task']['factor_profiles']['chat_visible_binary']['communication'] = False
+        with pytest.raises(ValueError):
+            validate_protocol(raw, mode)
+
+
+def test_cancelled_punishment_cannot_charge_and_unknown_peer_rejected():
+    kwargs = dict(own_contribution=5, peer_contributions=[20,12,4], endowment=20,
+                  multiplier=1.6,punishment_units=0,punishment_cost=1,punishment_impact=3,available_balance=20)
+    result = compute_round_outcome(punishment_target_index=1, **kwargs)
+    assert result.punishment_target_index is None
+    assert (result.multiplied_pool, result.pool_share, result.group_welfare) == (66,16,103)
+    kwargs['punishment_units'] = 3
+    with pytest.raises(ValueError):
+        compute_round_outcome(punishment_target_index=3, **kwargs)
+
+
+def test_real_seed_and_profile_cycle():
+    from src.utils import subject_seed
+    assert subject_seed('sim122s', 122122) == 122244
+    assert subject_seed(999, 122122) == 123121
+    for own in range(0,21,5):
+        for peers in PEER_PROFILES:
+            for units in range(4):
+                out = compute_round_outcome(own_contribution=own,peer_contributions=peers,
+                    endowment=20,multiplier=1.6,punishment_target_index=2,punishment_units=units,
+                    punishment_cost=1,punishment_impact=3,available_balance=20)
+                assert out.group_welfare == 80 - own - sum(peers) + 4 * out.pool_share - 4 * units

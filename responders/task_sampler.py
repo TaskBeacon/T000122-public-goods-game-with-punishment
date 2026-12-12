@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import random as _py_random
 from typing import Any
 
 from psyflow.sim.contracts import Action, Feedback, Observation, SessionInfo
@@ -24,6 +23,7 @@ class TaskSamplerResponder:
 
     def start_session(self, session: SessionInfo, rng: Any) -> None:
         self._rng = rng
+        self._amount_count = 0
 
     def on_feedback(self, fb: Feedback) -> None:
         return None
@@ -32,12 +32,12 @@ class TaskSamplerResponder:
         self._rng = None
 
     def _random(self) -> float:
-        return float(self._rng.random()) if hasattr(self._rng, "random") else float(_py_random.random())
+        return float(self._rng.random())
 
     def _normal(self) -> float:
         if hasattr(self._rng, "normal"):
             return float(self._rng.normal(self.rt_mean_s, self.rt_sd_s))
-        return float(_py_random.gauss(self.rt_mean_s, self.rt_sd_s))
+        return float(self._rng.gauss(self.rt_mean_s, self.rt_sd_s))
 
     def act(self, obs: Observation) -> Action:
         valid = [str(key) for key in (obs.valid_keys or [])]
@@ -67,6 +67,9 @@ class TaskSamplerResponder:
                 key = target_keys[min(target_idx, len(target_keys) - 1)] if target_keys else valid[0]
                 policy = "punish_lowest_contributor"
         elif phase == "punishment_amount":
+            self._amount_count += 1
+            if self._amount_count == 2 and "space" in valid:
+                return Action(key="space", rt_s=self.rt_min_s, meta={"source":"task_sampler", "policy":"cancel"})
             key = "2" if "2" in valid else valid[0]
             policy = "moderate_punishment"
         elif "space" in valid:

@@ -2,6 +2,16 @@
 
 All notable development changes for `T000122-public-goods-game-with-punishment` are documented here.
 
+## Unreleased
+
+### Changed
+- Retain the schedule seed, block seed, run provenance, contribution proportion and default or cancellation indicators.
+- Clarify that menus apply to the participant and that pool displays round at both steps.
+
+### Fixed
+- Align participant scheduling across runtimes and guard against shortened or incompatible protocols.
+- Record cancellation as an amount response. Clear the applied target for zero-unit sanctions.
+
 ## [0.1.0] - 2026-08-29
 
 ### Added

@@ -21,6 +21,7 @@ from psyflow import (
     runtime_context,
 )
 
+from src.utils import validate_protocol
 from src import make_block_plans, ordered_conditions, run_trial, subject_seed, summarize_rounds
 
 
@@ -41,10 +42,12 @@ def _continue_screen(bank, stim_id, win, kb, triggers, continue_key):
 def run(options: TaskRunOptions) -> None:
     task_root = Path(__file__).resolve().parent
     config = load_config(str(options.config_path))
+    validate_protocol(config["raw"], options.mode)
     output_dir, scope, context = None, nullcontext(), None
     if options.mode in ("qa", "sim"):
         context = context_from_config(task_dir=task_root, config=config, mode=options.mode)
-        output_dir, scope = context.output_dir, runtime_context(context)
+        validate_protocol(config["raw"], options.mode)
+    output_dir, scope = context.output_dir, runtime_context(context)
 
     with scope:
         if options.mode == "qa":
@@ -56,6 +59,11 @@ def run(options: TaskRunOptions) -> None:
 
         settings = TaskSettings.from_dict(config["task_config"])
         settings.add_subinfo(subject_data)
+        settings.run_mode = options.mode
+        settings.overall_seed = config["raw"]["task"]["overall_seed"]
+        seed = subject_seed(subject_data["subject_id"], settings.overall_seed)
+        settings.schedule_seed = seed
+        settings.block_seed = [seed + idx for idx in range(8)]
         if output_dir is not None:
             output_dir.mkdir(parents=True, exist_ok=True)
             settings.save_path = str(output_dir)
@@ -80,7 +88,6 @@ def run(options: TaskRunOptions) -> None:
         _continue_screen(bank, "instruction_punishment", win, kb, triggers, continue_key)
         _continue_screen(bank, "instruction_factors", win, kb, triggers, continue_key)
 
-        seed = subject_seed(subject_data.get("subject_id"), int(settings.overall_seed))
         condition_ids = ordered_conditions(list(settings.conditions), seed)
         rows: list[dict] = []
         session_state = {"balance": float(settings.starting_balance)}
@@ -122,7 +129,7 @@ def run(options: TaskRunOptions) -> None:
                     settings=settings,
                     window=win,
                     keyboard=kb,
-                    seed=seed + block_idx,
+                    seed=settings.block_seed[block_idx],
                 )
                 .add_condition(plans)
                 .on_start(lambda _: triggers.send(settings.triggers.get("block_start")))
